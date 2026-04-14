@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Анализ выдачи Avito</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=2">
+</head>
+<body>
+    <div class="page">
+        <header class="header">
+            <h1 class="title">Анализ выдачи Avito</h1>
+            <p class="subtitle">
+                Вставьте готовую ссылку на страницу выдачи Avito и нажмите «Добавить в таблицу».
+                Загружается только эта страница: общее число объявлений, продвинутые объявления на первой странице и топ заголовков по всем карточкам на ней.
+            </p>
+        </header>
+
+        <main class="main">
+            <div class="card form-card">
+                <form method="post" action="{{ url_for('index') }}" class="url-form">
+                    <input type="hidden" name="action" value="add">
+                    <label class="label" for="listing_url">Ссылка на выдачу Avito</label>
+                    <p class="hint">Скопируйте адрес из браузера на странице поиска или категории (пример: avito.ru/город/…)</p>
+                    <textarea
+                        id="listing_url"
+                        name="listing_url"
+                        class="textarea textarea-url"
+                        rows="4"
+                        placeholder="https://www.avito.ru/..."
+                    >{{ listing_url }}</textarea>
+                    <div class="actions">
+                        <button type="submit" class="btn btn-primary">Добавить в таблицу</button>
+                    </div>
+                </form>
+                <div class="toolbar-secondary">
+                    <form method="post" action="{{ url_for('index') }}" class="inline-form" onsubmit="return confirm('Очистить всю таблицу в этой сессии?');">
+                        <input type="hidden" name="action" value="clear">
+                        <button type="submit" class="btn btn-outline">Очистить таблицу</button>
+                    </form>
+                    {% if export_available %}
+                    <a class="btn btn-secondary" href="{{ url_for('export_csv') }}">Скачать CSV</a>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if global_error %}
+            <div class="alert alert-error" role="alert">
+                {{ global_error }}
+            </div>
+            {% endif %}
+
+            {% if rows %}
+            <section class="card table-card">
+                <h2 class="section-title">Таблица результатов</h2>
+                <div class="table-wrap">
+                    <table class="results results-wide">
+                        <thead>
+                            <tr>
+                                <th>Город</th>
+                                <th>Запрос</th>
+                                <th>Общее количество объявлений</th>
+                                <th>Продвинутые объявления</th>
+                                <th>Топ заголовки</th>
+                                <th>Исходная ссылка</th>
+                                <th>Статус / ошибка</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in rows %}
+                            <tr>
+                                <td>{{ row.city }}</td>
+                                <td class="cell-query">{{ row.query }}</td>
+                                <td>
+                                    {% if row.total_ads is not none %}
+                                        {{ row.total_ads }}
+                                    {% else %}
+                                        <span class="empty">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ row.promoted_count|default(0) }}</td>
+                                <td class="cell-titles">
+                                    {% set lines = row.top_titles_lines|default([]) %}
+                                    {% if lines %}
+                                        <table class="top-titles-inner" role="presentation">
+                                            {% for line in lines %}
+                                            <tr><td class="top-titles-inner-cell">{{ line }}</td></tr>
+                                            {% endfor %}
+                                        </table>
+                                    {% else %}
+                                        <span class="empty">—</span>
+                                    {% endif %}
+                                </td>
+                                <td class="cell-link">
+                                    <a href="{{ row.source_url }}" target="_blank" rel="noopener noreferrer" class="link-break" title="{{ row.source_url }}">{{ row.source_url }}</a>
+                                </td>
+                                <td class="cell-status">{{ row.status }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if export_available %}
+                <div class="actions table-actions">
+                    <a class="btn btn-secondary" href="{{ url_for('export_csv') }}">Скачать CSV</a>
+                </div>
+                {% endif %}
+            </section>
+            {% endif %}
+        </main>
+
+        <footer class="footer">
+            <p>Данные с одной открытой страницы Avito; при 429 или смене вёрстки часть полей может быть недоступна. Таблица хранится в сессии браузера до закрытия или очистки.</p>
+        </footer>
+    </div>
+</body>
+</html>
